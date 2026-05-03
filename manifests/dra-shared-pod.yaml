@@ -1,0 +1,46 @@
+apiVersion: resource.k8s.io/v1beta1
+kind: ResourceClaimTemplate
+metadata:
+  name: dra-shared-gpu
+  namespace: gpu-lab
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          exactly:
+            deviceClassName: gpu.nvidia.com
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dra-shared-pod
+  namespace: gpu-lab
+spec:
+  restartPolicy: Never
+  containers:
+    - name: ctr0
+      image: nvidia/cuda:12.4.1-base-ubuntu22.04
+      imagePullPolicy: IfNotPresent
+      command:
+        - /bin/bash
+        - -lc
+        - |
+          echo "[ctr0]"; nvidia-smi -L; sleep 3600
+      resources:
+        claims:
+          - name: gpu
+    - name: ctr1
+      image: nvidia/cuda:12.4.1-base-ubuntu22.04
+      imagePullPolicy: IfNotPresent
+      command:
+        - /bin/bash
+        - -lc
+        - |
+          echo "[ctr1]"; nvidia-smi -L; sleep 3600
+      resources:
+        claims:
+          - name: gpu
+  resourceClaims:
+    - name: gpu
+      resourceClaimTemplateName: dra-shared-gpu
